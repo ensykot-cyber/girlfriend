@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>ESP32 flight controller wiring</title>
+<style>
+:root{--bg:#eef1f5;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#1b1e23}}
+:root[data-theme="dark"]{--bg:#1b1e23}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);font-family:Arial,Helvetica,sans-serif}
+.wrap{overflow-x:auto;padding:12px}
+svg{display:block;min-width:900px;width:100%;max-width:1400px;margin:auto;background:#fff;border:2px solid #4a6a86}
+text{font-family:Arial,Helvetica,sans-serif;font-weight:700;fill:#111}
+</style></head><body>
+<div class="wrap"><svg id="s" viewBox="0 0 1400 1070" role="img" aria-label="Wiring diagram: ESP32 with MPU6500, BMP280, ELRS PWM receiver, five servos and a 5V BEC power bus"></svg></div>
+<script>
+let o=`<defs><pattern id="g" width="10" height="10" patternUnits="userSpaceOnUse"><path d="M10 0H0V10" fill="none" stroke="#c9d8e6" stroke-width=".6"/></pattern><pattern id="G" width="50" height="50" patternUnits="userSpaceOnUse"><path d="M50 0H0V50" fill="none" stroke="#a9c0d6" stroke-width="1"/></pattern></defs><rect width="1400" height="1070" fill="#fff"/><rect width="1400" height="1070" fill="url(#g)"/><rect width="1400" height="1070" fill="url(#G)"/>`;
+const T=(x,y,t,z=18,a='start')=>`<text x="${x}" y="${y}" font-size="${z}" text-anchor="${a}">${t}</text>`;
+const B=(x,y,w,h)=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="#fff" stroke="#111" stroke-width="4"/>`;
+const R='#E53935',K='#111',GR='#1B8A5A',BL='#1565C0',V5='#B71C1C';
+const IN=['#00838F','#6A1B9A','#558B2F','#AD1457','#4E342E'],SV=['#F2C200','#F28C00','#7B2D8E','#E8509A','#00A3A3'];
+const W=[],D=[],w=(c,p)=>W.push({c,p}),dot=(x,y,c)=>D.push([x,y,c]);
+
+o+=T(700,30,'ESP32 FLIGHT CONTROLLER · WIRING DIAGRAM',22,'middle');
+
+// ESP32 board
+o+=`<rect x="560" y="45" width="220" height="835" rx="28" fill="#fff" stroke="#111" stroke-width="4"/><rect x="600" y="57" width="140" height="95" fill="#2b2b2b"/><path d="M612 140V82H632V110H652V82H672V110H692V82H712V110H728V82" fill="none" stroke="#fff" stroke-width="3"/>`;
+o+=T(670,470,'ESP32',34,'middle')+T(670,494,'MICROCONTROLLER',13,'middle');
+o+=`<rect x="640" y="845" width="60" height="35" fill="#fff" stroke="#111" stroke-width="3"/><circle cx="595" cy="858" r="12" fill="#999" stroke="#111" stroke-width="3"/><circle cx="745" cy="858" r="12" fill="#999" stroke="#111" stroke-width="3"/>`;
+
+// MPU6500
+o+=B(40,55,230,165)+T(55,130,'MPU6500',28)+T(55,152,'IMU SENSOR',15);
+[[90,'VCC',R],[125,'GND',K],[160,'SDA',GR],[195,'SCL',BL]].forEach(([y,n,c])=>{o+=T(258,y+6,n,19,'end');w(c,[[270,y],[575,y]])});
+// BMP280
+o+=B(40,250,230,165)+T(55,325,'BMP280',28)+T(55,347,'BAROMETER',15);
+[[280,'VCC',R,330,90],[315,'GND',K,360,125],[350,'SDA',GR,390,160],[385,'SCL',BL,420,195]].forEach(([y,n,c,x,ty])=>{o+=T(258,y+6,n,19,'end');w(c,[[270,y],[x,y],[x,ty]]);dot(x,ty,c)});
+
+// ELRS receiver
+o+=B(40,545,230,305)+T(55,650,'ELRS RX',24)+T(55,672,'PWM RECEIVER',14);
+['CH1 ROLL','CH2 PITCH','CH3 THR','CH4 YAW','CH5 MODE'].forEach((n,i)=>{const y=580+35*i;o+=T(258,y+5,n,15,'end');w(IN[i],[[270,y],[575,y]])});
+o+=T(258,795,'5V',17,'end')+T(258,830,'GND',17,'end');
+w(V5,[[270,790],[575,790]]);w(K,[[270,825],[575,825]]);
+
+// power bus
+w(V5,[[420,790],[420,905],[1280,905],[1280,82]]);dot(420,790,V5);
+w(K,[[380,825],[380,935],[1330,935],[1330,118]]);dot(380,825,K);
+o+=B(300,960,220,80)+T(315,990,'LiPo 2S',24)+T(315,1015,'7.4V BATTERY',14);
+o+=B(640,960,240,80)+T(655,990,'5V BEC',24)+T(655,1015,'3A OR MORE',14);
+w(V5,[[520,985],[640,985]]);w(K,[[520,1015],[640,1015]]);o+=T(580,975,'7.4V',15,'middle');
+w(V5,[[700,960],[700,905]]);dot(700,905,V5);w(K,[[780,960],[780,935]]);dot(780,935,K);
+
+// servos
+const yc=[100,235,370,505,640],yp=[300,335,370,405,440],bx=[900,940,0,940,900],nm=['AILERON L','AILERON R','ELEVATOR','RUDDER','FLAP / AUX'];
+yc.forEach((c,i)=>{
+ w(SV[i],bx[i]?[[765,yp[i]],[bx[i],yp[i]],[bx[i],c],[1040,c]]:[[765,yp[i]],[1040,c]]);
+ o+=B(1040,c-50,160,100)+T(1055,c-8,'SERVO '+(i+1),22)+T(1055,c+16,nm[i],15)+T(950,c-8,'PWM '+(i+1),16);
+ o+=T(1190,c-13,'V+',15,'end')+T(1190,c+23,'GND',15,'end');
+ w(V5,[[1200,c-18],[1280,c-18]]);dot(1280,c-18,V5);
+ w(K,[[1200,c+18],[1330,c+18]]);dot(1330,c+18,K);
+});
+o+=T(1280,62,'5V',18,'middle')+T(1330,62,'GND',18,'middle');
+
+// wires with hop-overs at crossings
+const V=[];W.forEach((q,i)=>q.p.forEach((a,j)=>{const b=q.p[j+1];if(b&&a[0]==b[0])V.push({i,x:a[0],y1:Math.min(a[1],b[1]),y2:Math.max(a[1],b[1])})}));
+W.forEach((q,i)=>{let d='M'+q.p[0];q.p.slice(1).forEach((b,j)=>{const a=q.p[j];
+ if(a[1]==b[1]){const dr=Math.sign(b[0]-a[0]),lo=Math.min(a[0],b[0]),hi=Math.max(a[0],b[0]);
+  V.filter(v=>v.i!=i&&v.x>lo+10&&v.x<hi-10&&a[1]>v.y1+5&&a[1]<v.y2-5).map(v=>v.x).sort((m,n)=>dr*(m-n)).forEach(x=>{d+=`H${x-dr*7}a7 7 0 0 ${dr>0?1:0} ${dr*14} 0`})}
+ d+=`L${b}`});
+ o+=`<path d="${d}" fill="none" stroke="${q.c}" stroke-width="4" stroke-linejoin="round"/>`});
+D.forEach(([x,y,c])=>o+=`<circle cx="${x}" cy="${y}" r="7" fill="${c}"/>`);
+
+// pin dots + labels
+const Lc={90:R,125:K,160:GR,195:BL,580:IN[0],615:IN[1],650:IN[2],685:IN[3],720:IN[4],790:V5,825:K},Rc={};
+yp.forEach((y,i)=>Rc[y]=SV[i]);
+for(let k=0;k<22;k++){const y=90+35*k;
+ o+=`<circle cx="575" cy="${y}" r="9" fill="${Lc[y]||'#777'}" stroke="#111" stroke-width="2.5"/><circle cx="765" cy="${y}" r="9" fill="${Rc[y]||'#777'}" stroke="#111" stroke-width="2.5"/>`}
+[[90,'3.3V'],[125,'GND'],[160,'GPIO 21'],[195,'GPIO 22'],[580,'GPIO 34'],[615,'GPIO 35'],[650,'GPIO 32'],[685,'GPIO 33'],[720,'GPIO 39'],[790,'VIN (5V)'],[825,'GND']].forEach(([y,t])=>o+=T(552,y-7,t,16,'end'));
+[[300,'GPIO 13'],[335,'GPIO 14'],[370,'GPIO 26'],[405,'GPIO 27'],[440,'GPIO 25']].forEach(([y,t])=>o+=T(790,y-7,t,16));
+
+o+=T(930,800,'• SERVOS RUN FROM THE 5V BEC, NOT ESP32',15)+T(930,824,'• ALL GND LINES ARE COMMON',15)+T(930,848,'• ADD 470–1000 µF ACROSS 5V / GND',15);
+document.getElementById('s').innerHTML=o;
+</script></body></html>
